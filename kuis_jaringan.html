@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis Jaringan Komputer - Kelas XII</title>
+    <!-- Memuat Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Menggunakan font Inter sebagai default */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Styling tambahan untuk radio button */
+        .option-radio:checked + label {
+            background-color: #dbeafe; /* bg-blue-100 */
+            border-color: #3b82f6; /* border-blue-500 */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white w-full max-w-2xl rounded-lg shadow-xl p-6 md:p-8">
+
+        <!-- Bagian 1: Formulir Identitas (Tampil di awal) -->
+        <div id="identity-section">
+            <h1 class="text-2xl md:text-3xl font-bold text-gray-800 mb-2">Kuis Jaringan Komputer</h1>
+            <p class="text-gray-600 mb-6">Silakan isi identitas Anda untuk memulai kuis.</p>
+            
+            <form id="identity-form">
+                <div class="mb-4">
+                    <label for="nama-lengkap" class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap</label>
+                    <input type="text" id="nama-lengkap" name="nama-lengkap" required
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="mb-6">
+                    <label for="nomor-absen" class="block text-sm font-medium text-gray-700 mb-1">Nomor Absen</label>
+                    <input type="text" id="nomor-absen" name="nomor-absen" required
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <!-- Pesan error jika form kosong -->
+                <p id="form-error" class="text-red-500 text-sm mb-4 hidden">Nama dan Nomor Absen tidak boleh kosong.</p>
+                
+                <button type="submit" id="start-quiz-btn"
+                        class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 transition duration-300 ease-in-out">
+                    Mulai Kuis
+                </button>
+            </form>
+        </div>
+
+        <!-- Bagian 2: Kuis Interaktif (Tersembunyi) -->
+        <div id="quiz-section" class="hidden">
+            <!-- Info Siswa -->
+            <div class="bg-gray-50 border border-gray-200 rounded-lg p-3 mb-6">
+                <p class="text-sm text-gray-700"><strong>Nama:</strong> <span id="display-nama"></span></p>
+                <p class="text-sm text-gray-700"><strong>No. Absen:</strong> <span id="display-absen"></span></p>
+            </div>
+
+            <!-- Kontainer Pertanyaan -->
+            <div id="question-container">
+                <p class="text-sm font-medium text-blue-600 mb-2" id="question-counter">Pertanyaan 1 dari 50</p>
+                <h2 class="text-xl font-semibold text-gray-900 mb-5" id="question-text"></h2>
+                <div id="options-container" class="space-y-3">
+                    <!-- Opsi jawaban akan di-generate oleh JavaScript -->
+                </div>
+            </div>
+
+            <!-- Tombol Navigasi -->
+            <div class="mt-8 flex justify-end">
+                <button id="next-btn"
+                        class="bg-blue-600 text-white font-medium py-2 px-6 rounded-lg hover:bg-blue-700 transition duration-300">
+                    Selanjutnya
+                </button>
+                <button id="submit-btn"
+                        class="hidden bg-green-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-green-700 transition duration-300">
+                    Selesai & Lihat Skor
+                </button>
+            </div>
+            <!-- Pesan error jika jawaban belum dipilih -->
+            <p id="answer-error" class="text-red-500 text-sm mt-4 text-right hidden">Silakan pilih satu jawaban.</p>
+        </div>
+
+        <!-- Bagian 3: Hasil Kuis (Tersembunyi) -->
+        <div id="result-section" class="hidden text-center">
+            <h1 class="text-3xl font-bold text-gray-800 mb-4">Kuis Selesai!</h1>
+            <p class="text-lg text-gray-600 mb-6" id="result-name">Terima kasih, [Nama Siswa]!</p>
+            
+            <div class="bg-blue-50 border-2 border-blue-500 rounded-lg p-6 mb-6">
+                <p class="text-lg text-blue-800 mb-2">Skor Anda:</p>
+                <p class="text-6xl font-bold text-blue-600" id="score-text">100</p>
+                <p class="text-base text-blue-700 mt-2" id="score-details">Benar 50 dari 50 soal.</p>
+            </div>
+
+            <button id="restart-btn"
+                    class="bg-gray-600 text-white font-medium py-2 px-6 rounded-lg hover:bg-gray-700 transition duration-300">
+                Ulangi Kuis
+            </button>
+        </div>
+
+    </div>
+
+    <!-- JavaScript untuk Logika Kuis -->
+    <script>
+        // --- DATABASE SOAL ---
+        // 50 Soal Kuis
+        const quizData = [
+            {
+                question: "Perangkat keras yang menyediakan antarmuka fisik bagi komputer untuk terhubung ke jaringan (misalnya, menggunakan port RJ-45) disebut...",
+                options: ["Router", "Network Interface Card (NIC)", "Switch", "Server"],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Apa fungsi utama dari sebuah Router dalam jaringan komputer?",
+                options: [
+                    "Menghubungkan beberapa perangkat dalam satu LAN dan memfilter lalu lintas berdasarkan MAC Address.",
+                    "Menyediakan layanan seperti penyimpanan file atau hosting website.",
+                    "Menghubungkan dua atau lebih jaringan yang berbeda (misal: LAN ke Internet) dan menentukan rute terbaik untuk paket data.",
+                    "Mengubah sinyal digital menjadi sinyal analog untuk transmisi melalui media tertentu."
+                ],
+                correctAnswerIndex: 2
+            },
+            {
+                question: "Jenis kabel jaringan yang paling umum digunakan untuk koneksi LAN Ethernet saat ini, yang menggunakan konektor RJ-45, adalah...",
+                options: ["Kabel Coaxial", "Kabel Fiber Optik", "Kabel UTP (Unshielded Twisted Pair)", "Kabel Serial"],
+                correctAnswerIndex: 2
+            },
+            {
+                question: "Perangkat di jaringan yang berfungsi sebagai 'pelayan' (menyediakan layanan) bagi perangkat lain (klien), seperti layanan file, web, atau email, disebut...",
+                options: ["Client", "Router", "Switch", "Server"],
+                correctAnswerIndex: 3
+            },
+            {
+                question: "Perangkat Layer 2 yang menghubungkan beberapa komputer dalam satu LAN dan meneruskan data berdasarkan MAC Address tujuan adalah...",
+                options: ["Hub", "Router", "Switch", "NIC"],
+                correctAnswerIndex: 2
+            },
+            {
+                question: "Dalam konteks jaringan, data dipecah menjadi unit-unit kecil sebelum dikirim. Unit-unit data ini disebut...",
+                options: ["Sinyal", "Protokol", "Paket (Packet)", "Alamat"],
+                correctAnswerIndex: 2
+            },
+            {
+                question: "Kumpulan aturan standar yang mengatur bagaimana perangkat berkomunikasi dalam jaringan disebut...",
+                options: ["Topologi", "Arsitektur", "Media Transmisi", "Protokol"],
+                correctAnswerIndex: 3
+            },
+            {
+                question: "TCP dan IP adalah dua protokol inti dalam suite protokol Internet. Apa peran utama IP (Internet Protocol)?",
+                options: [
+                    "Menjamin pengiriman data yang andal dan berurutan.",
+                    "Melakukan pengalamatan logis (IP Address) dan perutean (routing) paket antar jaringan.",
+                    "Mengatur koneksi nirkabel (WiFi).",
+                    "Menerjemahkan nama domain menjadi alamat IP."
+                ],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Manakah yang merupakan karakteristik utama dari protokol TCP (Transmission Control Protocol)?",
+                options: [
+                    "Connectionless (tidak perlu koneksi) dan cepat.",
+                    "Connection-oriented (membangun koneksi dulu) dan reliable (andal).",
+                    "Hanya digunakan untuk mengirim email.",
+                    "Menggunakan MAC Address untuk pengiriman data."
+                ],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Server yang berfungsi menerjemahkan nama domain (seperti 'google.com') menjadi alamat IP (seperti '172.217.160.142') disebut...",
+                options: ["DHCP Server", "Web Server", "File Server", "DNS Server"],
+                correctAnswerIndex: 3
+            },
+            {
+                question: "Alamat fisik unik yang ditanamkan secara permanen oleh pabrikan pada setiap NIC disebut...",
+                options: ["IP Address", "MAC Address", "Subnet Mask", "Default Gateway"],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Keunggulan utama kabel Fiber Optik dibandingkan kabel tembaga (UTP) adalah...",
+                options: [
+                    "Lebih murah dan mudah dipasang.",
+                    "Kapasitas bandwidth yang jauh lebih besar dan tahan terhadap interferensi elektromagnetik (EMI).",
+                    "Menggunakan konektor RJ-45 yang universal.",
+                    "Lebih fleksibel dan tidak mudah patah."
+                ],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Apa perbedaan mendasar antara Hub dan Switch?",
+                options: [
+                    "Hub bekerja di Layer 3, Switch di Layer 2.",
+                    "Hub meneruskan data ke semua port (broadcast), Switch meneruskan data hanya ke port tujuan (filtering).",
+                    "Hub menggunakan alamat IP, Switch menggunakan MAC Address.",
+                    "Hub hanya untuk jaringan nirkabel, Switch untuk jaringan kabel."
+                ],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Jika sebuah komputer di LAN ingin berkomunikasi dengan komputer di jaringan lain (misalnya, di Internet), komputer tersebut akan mengirimkan paket data ke...",
+                options: ["DNS Server", "Switch", "Default Gateway (biasanya Router)", "DHCP Server"],
+                correctAnswerIndex: 2
+            },
+            {
+                question: "Server yang bertugas memberikan konfigurasi alamat IP, subnet mask, dan default gateway secara otomatis kepada komputer klien disebut...",
+                options: ["DNS Server", "DHCP Server", "Web Server", "Proxy Server"],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Proses penambahan informasi header (dan terkadang trailer) pada data saat bergerak turun melalui lapisan-lapisan Model OSI atau TCP/IP disebut...",
+                options: ["Dekapsulasi (Decapsulation)", "Segmentasi (Segmentation)", "Enkapsulasi (Encapsulation)", "Multiplexing"],
+                correctAnswerIndex: 2
+            },
+            {
+                question: "Protokol yang digunakan untuk pengiriman data yang cepat, *connectionless*, dan tidak menjamin keandalan (bisa ada paket hilang) adalah...",
+                options: ["TCP (Transmission Control Protocol)", "IP (Internet Protocol)", "UDP (User Datagram Protocol)", "HTTP (Hypertext Transfer Protocol)"],
+                correctAnswerIndex: 2
+            },
+            {
+                question: "Apa fungsi dari komponen kabel dalam jaringan komputer?",
+                options: [
+                    "Menghubungkan jaringan yang berbeda.",
+                    "Sebagai media transmisi fisik untuk sinyal data.",
+                    "Memberikan alamat IP otomatis.",
+                    "Menyimpan data untuk diakses bersama."
+                ],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Di lapisan manakah (Model OSI) sebuah Switch beroperasi?",
+                options: ["Layer 1 (Physical)", "Layer 2 (Data Link)", "Layer 3 (Network)", "Layer 4 (Transport)"],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Di lapisan manakah (Model OSI) sebuah Router beroperasi?",
+                options: ["Layer 1 (Physical)", "Layer 2 (Data Link)", "Layer 3 (Network)", "Layer 7 (Application)"],
+                correctAnswerIndex: 2
+            },
+            {
+                question: "Sebuah paket data umumnya terdiri dari dua bagian utama, yaitu...",
+                options: ["TCP dan UDP", "IP Address dan MAC Address", "Header dan Payload", "Kabel UTP dan Fiber Optik"],
+                correctAnswerIndex: 2
+            },
+            {
+                question: "Protokol apa yang digunakan untuk mentransfer file antar komputer di jaringan?",
+                options: ["HTTP (Hypertext Transfer Protocol)", "SMTP (Simple Mail Transfer Protocol)", "FTP (File Transfer Protocol)", "DNS (Domain Name System)"],
+                correctAnswerIndex: 2
+            },
+            {
+                question: "Apa fungsi dari NIC (Network Interface Card)?",
+                options: [
+                    "Menyimpan sistem operasi server.",
+                    "Menghubungkan beberapa jaringan berbeda.",
+                    "Menyediakan koneksi fisik ke media jaringan dan mengontrol aliran data.",
+                    "Memberikan alamat IP secara otomatis."
+                ],
+                correctAnswerIndex: 2
+            },
+            {
+                question: "Model referensi TCP/IP memiliki 4 lapisan. Lapisan yang setara dengan gabungan Layer 5, 6, dan 7 dari Model OSI adalah...",
+                options: ["Network Access Layer", "Internet Layer", "Transport Layer", "Application Layer"],
+                correctAnswerIndex: 3
+            },
+            {
+                question: "Proses 'three-way handshake' (SYN, SYN-ACK, ACK) digunakan oleh protokol apa untuk memulai koneksi?",
+                options: ["TCP", "UDP", "IP", "HTTP"],
+                correctAnswerIndex: 0
+            },
+            {
+                question: "Manakah di antara berikut ini yang BUKAN merupakan komponen jaringan utama?",
+                options: ["Router", "Switch", "Kabel UTP", "Sistem Operasi"],
+                correctAnswerIndex: 3
+            },
+            {
+                question: "Fungsi utama dari sebuah Switch adalah...",
+                options: [
+                    "Membagi satu koneksi internet ke banyak perangkat.",
+                    "Menerjemahkan alamat IP ke nama domain.",
+                    "Menghubungkan perangkat-perangkat dalam satu jaringan lokal (LAN) secara efisien.",
+                    "Menyimpan dan mengelola file untuk diakses bersama."
+                ],
+                correctAnswerIndex: 2
+            },
+            {
+                question: "Jenis server yang digunakan untuk menghosting situs web dan merespons permintaan dari browser (menggunakan protokol HTTP/HTTPS) adalah...",
+                options: ["Web Server", "Mail Server", "FTP Server", "DNS Server"],
+                correctAnswerIndex: 0
+            },
+            {
+                question: "Protokol TCP/IP adalah... (pilih definisi terbaik)",
+                options: [
+                    "Satu protokol tunggal untuk mengirim data.",
+                    "Perangkat keras yang menghubungkan komputer ke internet.",
+                    "Kumpulan protokol komunikasi yang menjadi dasar dari internet.",
+                    "Jenis kabel yang digunakan untuk jaringan."
+                ],
+                correctAnswerIndex: 2
+            },
+            {
+                question: "Informasi apa yang ada di dalam header sebuah paket IP?",
+                options: [
+                    "Hanya data pengguna (payload).",
+                    "Alamat IP sumber dan alamat IP tujuan.",
+                    "Alamat MAC sumber dan alamat MAC tujuan.",
+                    "Jenis kabel yang digunakan."
+                ],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Jika dibandingkan, kabel UTP (tembaga) rentan terhadap...",
+                options: ["Pembiasan cahaya.", "Interferensi Elektromagnetik (EMI)", "Kecepatan transmisi yang terlalu tinggi.", "Kerusakan akibat air (dibanding fiber)."],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Saat data bergerak naik (dari Layer 1 ke Layer 7) di sisi penerima, proses yang terjadi adalah kebalikan dari enkapsulasi, yang disebut...",
+                options: ["Routing", "Filtering", "Dekapsulasi (Decapsulation)", "Autentikasi"],
+                correctAnswerIndex: 2
+            },
+            {
+                question: "Protokol HTTP (Hypertext Transfer Protocol) berjalan di atas protokol transport apa?",
+                options: [
+                    "UDP, karena web harus cepat.",
+                    "TCP, karena pengiriman halaman web harus andal (reliable).",
+                    "IP, karena HTTP butuh alamat.",
+                    "Ethernet"
+                ],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Sebuah perusahaan memiliki 100 komputer dalam satu gedung dan ingin menghubungkan semuanya agar bisa berbagi file dan printer. Perangkat pusat yang paling tepat untuk menghubungkan semua komputer ini adalah...",
+                options: ["Router", "Switch", "Server", "Hub"],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Model OSI memiliki 7 lapisan. Lapisan manakah yang bertanggung jawab untuk format data, kompresi, dan enkripsi?",
+                options: ["Layer 7 (Application)", "Layer 6 (Presentation)", "Layer 5 (Session)", "Layer 4 (Transport)"],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Jika sebuah Switch menerima frame data yang ditujukan untuk MAC address yang tidak ada dalam tabelnya, apa yang akan dilakukan Switch?",
+                options: [
+                    "Membuang (discard) frame tersebut.",
+                    "Mengirimnya ke Router (default gateway).",
+                    "Meneruskannya (flood) ke semua port, kecuali port asal.",
+                    "Mengirim balik ke pengirim dengan pesan error."
+                ],
+                correctAnswerIndex: 2
+            },
+            {
+                question: "Apa fungsi dari 'payload' dalam sebuah paket data?",
+                options: [
+                    "Berisi alamat IP tujuan.",
+                    "Berisi data asli yang sebenarnya ingin dikirim.",
+                    "Berisi informasi pengecekan error (checksum).",
+                    "Berisi nomor urutan paket."
+                ],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Protokol HTTPS adalah versi aman dari HTTP. Keamanan ini dicapai dengan menggunakan...",
+                options: ["TCP", "Firewall", "IP Address v6", "Enkripsi SSL/TLS"],
+                correctAnswerIndex: 3
+            },
+            {
+                question: "Manakah pernyataan yang paling tepat mengenai Server?",
+                options: [
+                    "Server harus berupa komputer mainframe yang sangat besar.",
+                    "Server adalah perangkat yang hanya bisa diakses dari internet.",
+                    "Server adalah komputer (atau perangkat lunak) yang merespons permintaan layanan dari klien.",
+                    "Server adalah nama lain dari Router."
+                ],
+                correctAnswerIndex: 2
+            },
+            {
+                question: "Alamat IP 192.168.1.1 adalah contoh dari alamat IP...",
+                options: ["Publik (Public)", "Privat (Private)", "MAC (MAC Address)", "Loopback"],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Perangkat yang digunakan untuk memperkuat sinyal jaringan agar dapat menjangkau jarak yang lebih jauh (biasanya beroperasi di Layer 1) adalah...",
+                options: ["Repeater (Pengulang)", "Switch", "Router", "NIC"],
+                correctAnswerIndex: 0
+            },
+            {
+                question: "Apa fungsi dari protokol IP (Internet Protocol) dalam model TCP/IP?",
+                options: [
+                    "Mengatur antrian data dan memastikan pengiriman yang andal.",
+                    "Memberikan pengalamatan logis (IP address) dan menentukan rute (routing).",
+                    "Menerjemahkan sinyal listrik menjadi data digital.",
+                    "Menyediakan antarmuka bagi aplikasi pengguna."
+                ],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Kabel UTP Kategori 5e (Cat5e) atau Kategori 6 (Cat6) menggunakan konektor...",
+                options: ["RJ-11", "BNC", "SC atau LC", "RJ-45"],
+                correctAnswerIndex: 3
+            },
+            {
+                question: "Sebuah Web Server, File Server, dan DNS Server adalah contoh dari...?",
+                options: ["Perangkat Keras Jaringan", "Jenis-Jenis Server (Layanan)", "Protokol Jaringan", "Media Transmisi"],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Manakah skenario berikut yang paling tepat menggambarkan penggunaan protokol UDP?",
+                options: [
+                    "Mengunduh file besar dari FTP server.",
+                    "Melakukan panggilan suara atau video call (VoIP/Streaming).",
+                    "Membuka halaman web perbankan yang aman (HTTPS).",
+                    "Mengirim email menggunakan SMTP."
+                ],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Komponen yang berfungsi sebagai 'otak' dari jaringan yang menentukan jalur terbaik untuk paket data antar jaringan yang berbeda adalah...",
+                options: ["Switch", "Router", "Server", "NIC"],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Apa singkatan dari TCP?",
+                options: ["Total Control Protocol", "Transmission Control Protocol", "Transfer Caching Protocol", "Telecommunication Control Protocol"],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Apa singkatan dari IP (dalam konteks TCP/IP)?",
+                options: ["Internal Protocol", "Internet Protocol", "Information Packet", "Interface Protocol"],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Mengapa jaringan modern lebih memilih Switch daripada Hub?",
+                options: [
+                    "Karena Switch lebih murah daripada Hub.",
+                    "Karena Switch mengurangi tabrakan data (collisions) dan meningkatkan efisiensi jaringan.",
+                    "Karena Switch dapat terhubung ke internet, sedangkan Hub tidak.",
+                    "Karena Switch menggunakan kabel Fiber Optik, sedangkan Hub menggunakan UTP."
+                ],
+                correctAnswerIndex: 1
+            },
+            {
+                question: "Topologi jaringan di mana semua perangkat terhubung ke satu perangkat pusat (seperti Switch atau Hub) disebut...",
+                options: ["Topologi Bus", "Topologi Ring", "Topologi Star (Bintang)", "Topologi Mesh"],
+                correctAnswerIndex: 2
+            }
+        ];
+
+
+        // --- ELEMEN DOM ---
+        const identitySection = document.getElementById('identity-section');
+        const identityForm = document.getElementById('identity-form');
+        const namaInput = document.getElementById('nama-lengkap');
+        const absenInput = document.getElementById('nomor-absen');
+        const formError = document.getElementById('form-error');
+
+        const quizSection = document.getElementById('quiz-section');
+        const displayNama = document.getElementById('display-nama');
+        const displayAbsen = document.getElementById('display-absen');
+        const questionCounter = document.getElementById('question-counter');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const nextBtn = document.getElementById('next-btn');
+        const submitBtn = document.getElementById('submit-btn');
+        const answerError = document.getElementById('answer-error');
+
+        const resultSection = document.getElementById('result-section');
+        const resultName = document.getElementById('result-name');
+        const scoreText = document.getElementById('score-text');
+        const scoreDetails = document.getElementById('score-details');
+        const restartBtn = document.getElementById('restart-btn');
+
+        // --- STATE KUIS ---
+        let currentQuestionIndex = 0;
+        let userAnswers = [];
+        let studentName = "";
+
+        // --- FUNGSI ---
+
+        /**
+         * Memulai Kuis
+         */
+        function startQuiz(event) {
+            event.preventDefault(); // Mencegah form submit
+            
+            const nama = namaInput.value.trim();
+            const absen = absenInput.value.trim();
+
+            if (nama === "" || absen === "") {
+                formError.classList.remove('hidden');
+                return;
+            }
+
+            // Simpan data siswa
+            studentName = nama;
+            displayNama.textContent = nama;
+            displayAbsen.textContent = absen;
+            resultName.textContent = `Terima kasih, ${nama}!`;
+            
+            // Sembunyikan form, tampilkan kuis
+            formError.classList.add('hidden');
+            identitySection.classList.add('hidden');
+            quizSection.classList.remove('hidden');
+            
+            // Reset state kuis
+            currentQuestionIndex = 0;
+            userAnswers = new Array(quizData.length).fill(null);
+            
+            // Muat pertanyaan pertama
+            loadQuestion();
+        }
+
+        /**
+         * Memuat Pertanyaan
+         */
+        function loadQuestion() {
+            // Sembunyikan pesan error
+            answerError.classList.add('hidden');
+
+            const question = quizData[currentQuestionIndex];
+            
+            questionCounter.textContent = `Pertanyaan ${currentQuestionIndex + 1} dari ${quizData.length}`;
+            questionText.textContent = question.question;
+            
+            // Kosongkan opsi sebelumnya
+            optionsContainer.innerHTML = '';
+            
+            // Buat opsi jawaban baru
+            question.options.forEach((option, index) => {
+                const optionId = `option-${index}`;
+                const optionElement = `
+                    <div class="relative">
+                        <input type="radio" name="option" id="${optionId}" value="${index}" 
+                               class="option-radio absolute top-0 left-0 w-full h-full opacity-0 cursor-pointer">
+                        <label for="${optionId}" 
+                               class="block w-full text-left px-5 py-3 border-2 border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition-all">
+                            ${option}
+                        </label>
+                    </div>
+                `;
+                optionsContainer.innerHTML += optionElement;
+            });
+
+            // Cek apakah jawaban sudah ada sebelumnya (untuk navigasi 'kembali' jika ada)
+            if (userAnswers[currentQuestionIndex] !== null) {
+                const selectedRadio = document.querySelector(`input[value="${userAnswers[currentQuestionIndex]}"]`);
+                if (selectedRadio) {
+                    selectedRadio.checked = true;
+                }
+            }
+
+            // Atur tampilan tombol
+            if (currentQuestionIndex === quizData.length - 1) {
+                nextBtn.classList.add('hidden');
+                submitBtn.classList.remove('hidden');
+            } else {
+                nextBtn.classList.remove('hidden');
+                submitBtn.classList.add('hidden');
+            }
+        }
+
+        /**
+         * Menyimpan Jawaban dan Lanjut
+         */
+        function nextQuestion() {
+            const selectedOption = document.querySelector('input[name="option"]:checked');
+            
+            if (selectedOption === null) {
+                answerError.classList.remove('hidden');
+                return;
+            }
+
+            // Simpan jawaban
+            userAnswers[currentQuestionIndex] = parseInt(selectedOption.value);
+            
+            // Lanjut ke pertanyaan berikutnya
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                loadQuestion();
+            }
+        }
+
+        /**
+         * Selesai Kuis dan Hitung Skor
+         */
+        function submitQuiz() {
+            // Simpan jawaban terakhir
+            const selectedOption = document.querySelector('input[name="option"]:checked');
+            
+            if (selectedOption === null) {
+                answerError.classList.remove('hidden');
+                return;
+            }
+            userAnswers[currentQuestionIndex] = parseInt(selectedOption.value);
+
+            // Hitung skor
+            let score = 0;
+            userAnswers.forEach((answer, index) => {
+                if (answer === quizData[index].correctAnswerIndex) {
+                    score++;
+                }
+            });
+
+            const scorePercentage = Math.round((score / quizData.length) * 100);
+
+            // Tampilkan hasil
+            scoreText.textContent = scorePercentage;
+            scoreDetails.textContent = `Benar ${score} dari ${quizData.length} soal.`;
+            
+            quizSection.classList.add('hidden');
+            resultSection.classList.remove('hidden');
+        }
+
+        /**
+         * Mengulangi Kuis
+         */
+        function restartQuiz() {
+            // Sembunyikan hasil, tampilkan form identitas lagi
+            resultSection.classList.add('hidden');
+            identitySection.classList.remove('hidden');
+            
+            // Kosongkan form (opsional, bisa juga biarkan terisi)
+            // namaInput.value = '';
+            // absenInput.value = '';
+        }
+
+        // --- EVENT LISTENERS ---
+        identityForm.addEventListener('submit', startQuiz);
+        nextBtn.addEventListener('click', nextQuestion);
+        submitBtn.addEventListener('click', submitQuiz);
+        restartBtn.addEventListener('click', restartQuiz);
+
+    </script>
+</body>
+</html>
